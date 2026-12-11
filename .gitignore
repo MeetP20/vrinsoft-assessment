@@ -9,3 +9,15 @@ __pycache__/
 .terraform/
 *.tfplan
 .DS_Store
+
+# Terraform
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+crash.*.log
+
+# Terraform variable files containing environment-specific values
+*.tfvars
+*.tfvars.json

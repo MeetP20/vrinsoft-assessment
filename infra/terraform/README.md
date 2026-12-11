@@ -38,7 +38,7 @@ The S3 backend block is commented in each environment so local validation does n
 From the repository root:
 
 ~~~bash
-./scripts/validate-task2.sh
+bash scripts/validate-task2.sh
 ~~~
 
 The script runs formatting, initializes each environment with backend disabled, validates both root modules, runs TFLint, and runs Checkov. Provider downloads require internet access. These checks do not deploy infrastructure and do not prove that AWS will accept a real plan.

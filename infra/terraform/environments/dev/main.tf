@@ -74,3 +74,22 @@ module "pod_secret_access" {
   secret_arn = module.database.secret_arn
   tags = local.tags
 }
+
+output "vpc_id" {
+  value = module.network.vpc_id
+}
+output "eks_cluster_name" {
+  value = module.eks.cluster_name
+}
+output "ecr_repository_url" {
+  value = module.ecr.repository_url
+}
+output "database_endpoint" {
+  value = module.database.db_endpoint
+}
+output "database_secret_arn" {
+  value = module.database.secret_arn
+}
+output "orders_api_irsa_role_arn" {
+  value = module.pod_secret_access.role_arn
+}

@@ -6,7 +6,7 @@ Terraform is organized as reusable modules under infra/terraform/modules and two
 
 Implemented components:
 - Two-AZ VPC with public/private subnets, Internet Gateway, NAT, and EKS subnet role tags.
-- EKS control plane and managed node group; worker subnets are private-only and the API endpoint is private-only.
+- EKS is provisioned through the pinned official `terraform-aws-modules/eks/aws` 21.30.2 module, including managed control plane, managed node group, cluster IAM/security resources, core add-ons, and IRSA OIDC provider. Worker subnets and the API endpoint are private-only.
 - Private encrypted PostgreSQL RDS with automated backups, Multi-AZ in prod, and ingress restricted to the EKS cluster security group.
 - ECR with immutable tags, scan-on-push, encryption, and lifecycle policy.
 - Generated database password stored in Secrets Manager. It is not declared in a tfvars file or exposed as an output.
@@ -53,7 +53,7 @@ A real terraform plan is not claimed: the candidate does not have an AWS account
 - The EKS API is private-only. Cluster administration requires network access through a VPC-connected VPN, bastion, or equivalent approved path.
 - The dev environment uses one shared NAT gateway to reduce hourly NAT charges; prod uses one NAT gateway per AZ for availability.
 - The EKS node role has the standard managed-node policies. The application pod does not inherit broad node permissions; its IRSA role can read only its own Secrets Manager secret.
-- AWS provider 6.75.0, Random provider 3.7.2, and TLS provider 4.1.0 are exact-pinned in each environment root. EKS defaults to Kubernetes 1.36 (standard support as of December 2026). Terraform 1.10.0 or newer is required for the documented S3 native state-locking option. TFLint's AWS ruleset is pinned in .tflint.hcl.
+- AWS provider 6.75.0 and Random provider 3.7.2 are exact-pinned in each environment root; the official EKS module is pinned to 21.30.2. EKS defaults to Kubernetes 1.36 (standard support as of December 2026). Terraform 1.10.0 or newer is required for the documented S3 native state-locking option. TFLint's AWS ruleset is pinned in .tflint.hcl.
 
 ## Current status
 

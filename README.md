@@ -69,3 +69,14 @@ Task 1 was run on a Docker-enabled Ubuntu workstation. The image built successfu
 Trivy 0.77.0 reported **87 HIGH/CRITICAL OS-package findings (85 HIGH, 2 CRITICAL)**. The Python dependency scan reported no findings. The image meets the size and functional checks but does not meet the no-critical-vulnerabilities condition; this limitation is documented rather than suppressed. The original starter image size was not measured, so no before/after reduction is claimed.
 
 See [docs/task-1-containerization.md](docs/task-1-containerization.md) for full implementation details, exact findings, reproduction commands, and remediation notes. The verification helper remains available at `scripts/verify-task1.sh`; run it from the repository root after configuring `.env`.
+
+
+## Task 2 — Terraform infrastructure
+
+The AWS infrastructure modules, dev/prod environments, design notes, and local validation procedure are under [infra/terraform](infra/terraform/README.md). Run the validation script with:
+
+~~~bash
+bash scripts/validate-task2.sh
+~~~
+
+Terraform checks are static/local only; no AWS resources have been applied. Validation results must be recorded after running the commands on the candidate workstation.

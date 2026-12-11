@@ -1,8 +1,9 @@
 terraform {
-  required_version = ">= 1.9.0"
+  required_version = ">= 1.10.0"
   required_providers {
-    aws = { source = "hashicorp/aws", version = "= 5.100.0" }
+    aws = { source = "hashicorp/aws", version = "= 6.75.0" }
     random = { source = "hashicorp/random", version = "= 3.7.2" }
+    tls = { source = "hashicorp/tls", version = "= 4.1.0" }
   }
   # Configure an S3 backend with native state locking before shared use.
   # backend "s3" {
@@ -34,6 +35,7 @@ module "network" {
 module "eks" {
   source = "../../modules/eks"
   name = local.name
+  vpc_id = module.network.vpc_id
   kubernetes_version = var.kubernetes_version
   private_subnet_ids = module.network.private_subnet_ids
   public_subnet_ids = module.network.public_subnet_ids
@@ -71,4 +73,23 @@ module "pod_secret_access" {
   oidc_issuer_url = module.eks.oidc_issuer_url
   secret_arn = module.database.secret_arn
   tags = local.tags
+}
+
+output "vpc_id" {
+  value = module.network.vpc_id
+}
+output "eks_cluster_name" {
+  value = module.eks.cluster_name
+}
+output "ecr_repository_url" {
+  value = module.ecr.repository_url
+}
+output "database_endpoint" {
+  value = module.database.db_endpoint
+}
+output "database_secret_arn" {
+  value = module.database.secret_arn
+}
+output "orders_api_irsa_role_arn" {
+  value = module.pod_secret_access.role_arn
 }

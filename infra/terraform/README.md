@@ -1,0 +1,81 @@
+# ShopLite AWS infrastructure (Task 2)
+
+This directory contains reusable Terraform modules and separate environment roots.
+
+## Architecture
+
+- **Network:** VPC across two AZs, public and private subnets, Internet Gateway, NAT gateways, and subnet role tags for Kubernetes load balancers.
+- **NAT cost:** dev shares one NAT gateway across both private subnets; prod uses one NAT gateway per AZ to avoid a single-AZ NAT dependency.
+- **EKS:** managed control plane; managed worker nodes are placed only in private subnets. The Kubernetes API endpoint is private-only; administer it from a connected VPC/VPN/bastion.
+- **RDS:** PostgreSQL in private subnets, non-public, encrypted storage, automated backups (1 day dev / 7 days prod), and ingress only from the EKS cluster security group. Prod enables Multi-AZ and deletion protection.
+- **ECR:** immutable image tags, scan-on-push, AES256 encryption, and lifecycle cleanup.
+- **Database credentials:** generated with random_password, stored in Secrets Manager, and never exposed as Terraform outputs or input variables.
+- **Pod access:** IRSA role trust is restricted to the shoplite:orders-api Kubernetes service account. Its policy grants GetSecretValue and DescribeSecret only on this environment's database secret.
+- **Tags:** resources use project, env, and owner tags where the AWS resource supports tagging.
+
+## Environments and sizing
+
+| Setting | dev | prod |
+| --- | --- | --- |
+| VPC | 10.10.0.0/16 | 10.20.0.0/16 |
+| NAT | 1 shared gateway | 1 per AZ |
+| EKS nodes | t3.medium, 1–3 | t3.large, 2–6 |
+| RDS | db.t3.micro, 20 GiB | db.t3.small, 50 GiB |
+| RDS backups | 1 day | 7 days |
+| RDS Multi-AZ | No | Yes |
+| RDS deletion protection | No | Yes |
+
+The EKS Kubernetes version defaults to 1.36, which is in standard support as of December 2026. The AWS provider is pinned to 6.75.0 and Terraform requires 1.10.0 or newer (for S3 native state locking). The defaults are assessment-sized examples and should be reviewed against the target AWS region's available Kubernetes and RDS engine versions before deployment.
+
+## State and secrets
+
+The S3 backend block is commented in each environment so local validation does not require a state bucket. Before any shared or real deployment, create a private S3 state bucket with versioning, encryption, and restricted access, then uncomment the backend block and set its bucket name. use_lockfile = true enables S3-native state locking; do not use a shared state file without locking.
+
+**Important:** Terraform state contains sensitive values created by random_password, even though the password is not an output. Do not commit state or plan files. Use the encrypted remote backend before applying this configuration in a real account. Restrict state access to the deployment operators.
+
+## Validate without AWS credentials
+
+From the repository root:
+
+~~~bash
+bash scripts/validate-task2.sh
+~~~
+
+The script runs formatting, initializes each environment with backend disabled, validates both root modules, runs TFLint, and runs Checkov. Provider downloads require internet access. These checks do not deploy infrastructure and do not prove that AWS will accept a real plan.
+
+Individual commands:
+
+~~~bash
+terraform fmt -check -recursive infra/terraform
+
+for env in dev prod; do
+  terraform -chdir="infra/terraform/environments/$env" init -backend=false -input=false
+  terraform -chdir="infra/terraform/environments/$env" validate
+done
+
+tflint --init --config .tflint.hcl
+tflint --recursive --config .tflint.hcl infra/terraform
+checkov -d infra/terraform --framework terraform
+~~~
+
+A real terraform plan requires a reachable AWS account (or compatible sandbox) and credentials. No terraform apply is required or authorized for this assessment environment.
+
+## Kubernetes integration
+
+The IRSA module outputs the role ARN. Annotate the Kubernetes service account with:
+
+~~~yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: orders-api
+  namespace: shoplite
+  annotations:
+    eks.amazonaws.com/role-arn: REPLACE_WITH_TERRAFORM_OUTPUT_ROLE_ARN
+~~~
+
+The application can use the AWS SDK default credential chain to retrieve its database secret from Secrets Manager. The Terraform module intentionally does not create Kubernetes resources; the Helm chart should own the ServiceAccount and reference the role ARN through environment values.
+
+## Validation record
+
+Do not mark checks as passed until they have been run on the candidate's Ubuntu workstation. Record command output or CI evidence here after local validation.

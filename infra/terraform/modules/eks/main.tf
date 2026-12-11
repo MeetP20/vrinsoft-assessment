@@ -14,18 +14,6 @@ resource "aws_iam_role_policy_attachment" "cluster" {
   role = aws_iam_role.cluster.name
   policy_arn = "arn:aws:iam::aws:policy/AmazonEKSClusterPolicy"
 }
-resource "aws_security_group" "cluster" {
-  name = "${var.name}-eks-cluster-sg"
-  description = "EKS control plane and managed node communication"
-  vpc_id = var.vpc_id
-  egress {
-    from_port = 0
-    to_port = 0
-    protocol = "-1"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-  tags = merge(var.tags, { Name = "${var.name}-eks-cluster-sg" })
-}
 resource "aws_eks_cluster" "this" {
   name = "${var.name}-eks"
   role_arn = aws_iam_role.cluster.arn
@@ -33,7 +21,7 @@ resource "aws_eks_cluster" "this" {
   vpc_config {
     subnet_ids = concat(var.private_subnet_ids, var.public_subnet_ids)
     endpoint_private_access = true
-    endpoint_public_access = true
+    endpoint_public_access = false
     security_group_ids = [aws_security_group.cluster.id]
   }
   depends_on = [aws_iam_role_policy_attachment.cluster]

@@ -1,0 +1,60 @@
+# Task 2 — Infrastructure as Code
+
+## Implementation summary
+
+Terraform is organized as reusable modules under infra/terraform/modules and two independent root modules under infra/terraform/environments/dev and prod.
+
+Implemented components:
+- Two-AZ VPC with public/private subnets, Internet Gateway, NAT, and EKS subnet role tags.
+- EKS control plane and managed node group; worker subnets are private-only and the API endpoint is private-only.
+- Private encrypted PostgreSQL RDS with automated backups, Multi-AZ in prod, and ingress restricted to the EKS cluster security group.
+- ECR with immutable tags, scan-on-push, encryption, and lifecycle policy.
+- Generated database password stored in Secrets Manager. It is not declared in a tfvars file or exposed as an output.
+- IRSA trust restricted to the shoplite/orders-api service account and a policy scoped to that environment's secret ARN.
+- Consistent project, env, and owner tags where supported.
+- S3 backend examples with native state locking, intentionally commented for local validation.
+
+## Validation procedure (Ubuntu)
+
+Install Terraform, TFLint, and Checkov first. From the repository root run:
+
+~~~bash
+bash scripts/validate-task2.sh
+~~~
+
+Or run the checks individually:
+
+~~~bash
+terraform fmt -check -recursive infra/terraform
+
+for env in dev prod; do
+  terraform -chdir="infra/terraform/environments/$env" init -backend=false -input=false
+  terraform -chdir="infra/terraform/environments/$env" validate
+done
+
+tflint --init --config .tflint.hcl
+tflint --recursive --config .tflint.hcl infra/terraform
+checkov -d infra/terraform --framework terraform
+~~~
+
+Expected acceptance evidence:
+- terraform fmt -check -recursive exits 0.
+- Both environment roots report “Success! The configuration is valid.”
+- TFLint exits 0 with no errors.
+- Checkov reports no high-severity findings, or each remaining finding is documented with its reason and mitigation.
+
+The first terraform init requires internet access to download the pinned providers. It uses -backend=false, so it does not require an S3 state bucket. No AWS credentials are required for formatting, initialization, or static validation.
+
+A real terraform plan is not claimed: the candidate does not have an AWS account. A plan against an AWS sandbox would be an additional verification step, not an apply. Do not run terraform apply.
+
+## Security and operational notes
+
+- Terraform state contains the generated database password because Terraform must track the random resource and Secrets Manager version. Never commit state, plans, or local credentials. Before a real apply, configure the encrypted, access-controlled S3 backend with locking.
+- The EKS API is private-only. Cluster administration requires network access through a VPC-connected VPN, bastion, or equivalent approved path.
+- The dev environment uses one shared NAT gateway to reduce hourly NAT charges; prod uses one NAT gateway per AZ for availability.
+- The EKS node role has the standard managed-node policies. The application pod does not inherit broad node permissions; its IRSA role can read only its own Secrets Manager secret.
+- AWS provider 6.75.0, Random provider 3.7.2, and TLS provider 4.1.0 are exact-pinned in each environment root. EKS defaults to Kubernetes 1.36 (standard support as of December 2026). Terraform 1.10.0 or newer is required for the documented S3 native state-locking option. TFLint's AWS ruleset is pinned in .tflint.hcl.
+
+## Current status
+
+Implementation files are committed, but validation remains pending candidate execution. Add the actual command outputs and any Checkov exceptions here after running the script. No AWS resources have been created.

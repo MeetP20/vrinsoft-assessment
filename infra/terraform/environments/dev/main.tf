@@ -37,7 +37,6 @@ module "eks" {
   vpc_id = module.network.vpc_id
   kubernetes_version = var.kubernetes_version
   private_subnet_ids = module.network.private_subnet_ids
-  public_subnet_ids = module.network.public_subnet_ids
   node_instance_types = var.node_instance_types
   node_desired_size = var.node_desired_size
   node_min_size = var.node_min_size

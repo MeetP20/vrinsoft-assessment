@@ -266,3 +266,8 @@ Next step: candidate should fetch branch task-2-terraform, run bash scripts/vali
 
 
 Task 2 version note: Terraform minimum is 1.10.0, AWS provider is pinned to 6.75.0, Random to 3.7.2, TLS to 4.1.0, and EKS Kubernetes defaults to 1.36. These versions were selected against the current AWS EKS support and Terraform Registry listings on 2026-12-11; verify availability during init in the candidate environment.
+
+
+## 12. Follow-up on EKS module refactor (main)
+
+The official EKS module replacement and documentation updates were committed directly to main at the user's request. The environment root modules no longer declare the TLS provider because OIDC provider creation is handled by the upstream EKS module. Existing environment references to module.eks.cluster_name, cluster_security_group_id, oidc_provider_arn, and oidc_issuer_url are preserved by the wrapper outputs. Run the validation script from the repository root; module initialization will download the pinned upstream EKS module. No Terraform validation or AWS deployment has been performed by the assistant.

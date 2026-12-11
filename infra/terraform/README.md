@@ -25,7 +25,7 @@ This directory contains reusable Terraform modules and separate environment root
 | RDS Multi-AZ | No | Yes |
 | RDS deletion protection | No | Yes |
 
-The defaults are assessment-sized examples and should be reviewed against the target AWS region's available Kubernetes and RDS engine versions before deployment.
+The EKS Kubernetes version defaults to 1.36, which is in standard support as of December 2026. The AWS provider is pinned to 6.75.0 and Terraform requires 1.10.0 or newer (for S3 native state locking). The defaults are assessment-sized examples and should be reviewed against the target AWS region's available Kubernetes and RDS engine versions before deployment.
 
 ## State and secrets
 

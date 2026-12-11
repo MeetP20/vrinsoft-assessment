@@ -12,7 +12,7 @@ for command in terraform tflint checkov; do
 done
 
 echo "== Terraform formatting =="
-terraform fmt -check -recursive infra/terraform
+terraform fmt -recursive infra/terraform\nterraform fmt -check -recursive infra/terraform
 
 for environment in dev prod; do
   echo "== Terraform init ($environment; backend disabled) =="

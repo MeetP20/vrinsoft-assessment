@@ -6,7 +6,7 @@ This directory contains reusable Terraform modules and separate environment root
 
 - **Network:** VPC across two AZs, public and private subnets, Internet Gateway, NAT gateways, and subnet role tags for Kubernetes load balancers.
 - **NAT cost:** dev shares one NAT gateway across both private subnets; prod uses one NAT gateway per AZ to avoid a single-AZ NAT dependency.
-- **EKS:** managed control plane; managed worker nodes are placed only in private subnets. The Kubernetes API endpoint is private-only; administer it from a connected VPC/VPN/bastion.
+- **EKS:** uses the pinned official `terraform-aws-modules/eks/aws` module (21.30.2) to create the managed control plane, managed node group, IAM roles, cluster security group, add-ons, and OIDC provider. Worker nodes and the Kubernetes API endpoint use private networking; administer the cluster from a connected VPC/VPN/bastion. IRSA is enabled by the module, while the separate workload IAM module grants access only to the ShopLite database secret.
 - **RDS:** PostgreSQL in private subnets, non-public, encrypted storage, automated backups (1 day dev / 7 days prod), and ingress only from the EKS cluster security group. Prod enables Multi-AZ and deletion protection.
 - **ECR:** immutable image tags, scan-on-push, AES256 encryption, and lifecycle cleanup.
 - **Database credentials:** generated with random_password, stored in Secrets Manager, and never exposed as Terraform outputs or input variables.
@@ -25,7 +25,7 @@ This directory contains reusable Terraform modules and separate environment root
 | RDS Multi-AZ | No | Yes |
 | RDS deletion protection | No | Yes |
 
-The EKS Kubernetes version defaults to 1.36, which is in standard support as of December 2026. The AWS provider is pinned to 6.75.0 and Terraform requires 1.10.0 or newer (for S3 native state locking). The defaults are assessment-sized examples and should be reviewed against the target AWS region's available Kubernetes and RDS engine versions before deployment.
+The EKS Kubernetes version defaults to 1.36, which is in standard support as of December 2026. The AWS provider is pinned to 6.75.0 and the EKS module is pinned to 21.30.2 and Terraform requires 1.10.0 or newer (for S3 native state locking). The defaults are assessment-sized examples and should be reviewed against the target AWS region's available Kubernetes and RDS engine versions before deployment.
 
 ## State and secrets
 

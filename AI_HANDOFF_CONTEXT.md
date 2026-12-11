@@ -263,3 +263,6 @@ Important limitations:
 Task 2 acceptance checklist remains pending candidate-side execution: terraform fmt -check, terraform validate for both environments, TFLint, and Checkov review. Record actual outputs and document any remaining high-severity Checkov findings before marking complete.
 
 Next step: candidate should fetch branch task-2-terraform, run bash scripts/validate-task2.sh on Ubuntu, share all output, and fix any errors/findings before proceeding to Task 3.
+
+
+Task 2 version note: Terraform minimum is 1.10.0, AWS provider is pinned to 6.75.0, Random to 3.7.2, TLS to 4.1.0, and EKS Kubernetes defaults to 1.36. These versions were selected against the current AWS EKS support and Terraform Registry listings on 2026-12-11; verify availability during init in the candidate environment.

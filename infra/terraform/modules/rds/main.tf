@@ -33,17 +33,6 @@ resource "aws_secretsmanager_secret" "database" {
   recovery_window_in_days = var.environment == "prod" ? 30 : 0
   tags = var.tags
 }
-resource "aws_secretsmanager_secret_version" "database" {
-  secret_id = aws_secretsmanager_secret.database.id
-  secret_string = jsonencode({
-    username = var.db_username
-    password = random_password.database.result
-    engine = "postgres"
-    host = aws_db_instance.this.address
-    port = 5432
-    dbname = var.db_name
-  })
-}
 resource "aws_db_instance" "this" {
   identifier = "${var.name}-postgres"
   engine = "postgres"
@@ -67,6 +56,16 @@ resource "aws_db_instance" "this" {
   skip_final_snapshot = var.environment != "prod"
   final_snapshot_identifier = var.environment == "prod" ? "${var.name}-final-snapshot" : null
   enabled_cloudwatch_logs_exports = ["postgresql", "upgrade"]
-  depends_on = [aws_secretsmanager_secret_version.database]
   tags = merge(var.tags, { Name = "${var.name}-postgres" })
+}
+resource "aws_secretsmanager_secret_version" "database" {
+  secret_id = aws_secretsmanager_secret.database.id
+  secret_string = jsonencode({
+    username = var.db_username
+    password = random_password.database.result
+    engine = "postgres"
+    host = aws_db_instance.this.address
+    port = 5432
+    dbname = var.db_name
+  })
 }

@@ -64,15 +64,8 @@ Task 1 has since been verified on a Docker-enabled Ubuntu workstation. The image
 
 ### Task 1 verification
 
-After installing Docker Engine and the Docker Compose v2 plugin, run:
+Task 1 was run on a Docker-enabled Ubuntu workstation. The image built successfully at **138.24 MB**, the configured runtime user was `10001:10001`, `GET /health` returned HTTP 200, and the first `POST /orders` returned HTTP 201.
 
-```bash
-cp .env.example .env
-# Edit .env and set a unique local DB_PASSWORD.
-./scripts/verify-task1.sh
-```
+Trivy 0.77.0 reported **87 HIGH/CRITICAL OS-package findings (85 HIGH, 2 CRITICAL)**. The Python dependency scan reported no findings. The image meets the size and functional checks but does not meet the no-critical-vulnerabilities condition; this limitation is documented rather than suppressed. The original starter image size was not measured, so no before/after reduction is claimed.
 
-The script validates Compose configuration, builds and starts the stack, checks readiness, creates and reads back an order, reports the final image size and configured user, and runs Trivy (preferred) or Grype when installed. It fails if the image is 150 MB or larger (decimal MB, matching the assessment wording). If neither scanner is installed, the script explicitly reports that the vulnerability scan remains unverified. The script leaves the stack running for inspection; stop it with `docker compose down`.
-
-Install Trivy using the official installation instructions for your Ubuntu release, then rerun the script. Save the complete terminal output as assessment evidence. The original starter image size has not been measured yet; a valid before/after comparison requires building the original Dockerfile with the original source in a Docker-enabled environment and recording both image sizes under the same measurement method.
-# vrinsoft-assessment
+See [docs/task-1-containerization.md](docs/task-1-containerization.md) for full implementation details, exact findings, reproduction commands, and remediation notes. The verification helper remains available at `scripts/verify-task1.sh`; run it from the repository root after configuring `.env`.

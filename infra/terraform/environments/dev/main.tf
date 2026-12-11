@@ -3,6 +3,7 @@ terraform {
   required_providers {
     aws = { source = "hashicorp/aws", version = "= 5.100.0" }
     random = { source = "hashicorp/random", version = "= 3.7.2" }
+    tls = { source = "hashicorp/tls", version = "= 4.1.0" }
   }
   # Configure an S3 backend with native state locking before shared use.
   # backend "s3" {
@@ -34,6 +35,7 @@ module "network" {
 module "eks" {
   source = "../../modules/eks"
   name = local.name
+  vpc_id = module.network.vpc_id
   kubernetes_version = var.kubernetes_version
   private_subnet_ids = module.network.private_subnet_ids
   public_subnet_ids = module.network.public_subnet_ids

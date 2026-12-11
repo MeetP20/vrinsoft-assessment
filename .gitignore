@@ -7,6 +7,5 @@ __pycache__/
 *.tfstate
 *.tfstate.*
 .terraform/
-.terraform.lock.hcl
 *.tfplan
 .DS_Store

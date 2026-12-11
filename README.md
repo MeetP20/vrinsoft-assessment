@@ -60,7 +60,7 @@ AI assistance was used to review the assessment requirements, suggest implementa
 
 ## Known validation gaps
 
-The initial implementation environment did not have Docker installed and could not access package indexes. Therefore, Docker build/Compose behavior, image size, vulnerability scan, and Python test execution have not yet been verified. Run the commands above in a Docker-enabled environment and record actual output before submission.
+Task 1 has since been verified on a Docker-enabled Ubuntu workstation. The image builds to 138.24 MB and the API health check and first order-creation request succeed. Trivy reports 87 HIGH/CRITICAL OS-package findings, including 2 CRITICAL; this is an acknowledged security gap, not a clean scan. See [Task 1 verification report](docs/task-1-containerization.md) for the test results, findings, limitations, and reproduction commands.
 
 ### Task 1 verification
 

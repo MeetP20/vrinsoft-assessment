@@ -19,7 +19,7 @@ Implemented components:
 Install Terraform, TFLint, and Checkov first. From the repository root run:
 
 ~~~bash
-./scripts/validate-task2.sh
+bash scripts/validate-task2.sh
 ~~~
 
 Or run the checks individually:

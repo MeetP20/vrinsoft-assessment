@@ -3,7 +3,6 @@ terraform {
   required_providers {
     aws = { source = "hashicorp/aws", version = "= 6.75.0" }
     random = { source = "hashicorp/random", version = "= 3.7.2" }
-    tls = { source = "hashicorp/tls", version = "= 4.1.0" }
   }
   # Configure an S3 backend with native state locking before shared use.
   # backend "s3" {

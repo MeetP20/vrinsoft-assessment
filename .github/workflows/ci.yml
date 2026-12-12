@@ -177,8 +177,12 @@ jobs:
 
           PREVIOUS_REVISION="$(helm history orders-api -n shoplite -o json 2>/dev/null | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d[-1]["revision"] if d else "")' 2>/dev/null || true)"
 
+          PORT_FORWARD_PID=""
           rollback_on_failure() {
             status=$?
+            if [[ -n "${PORT_FORWARD_PID}" ]]; then
+              kill "${PORT_FORWARD_PID}" 2>/dev/null || true
+            fi
             if [[ "${status}" -ne 0 ]]; then
               echo "Deployment or smoke test failed; restoring previous Helm revision."
               if [[ -n "${PREVIOUS_REVISION}" ]]; then
@@ -203,10 +207,6 @@ jobs:
 
           kubectl -n shoplite port-forward svc/orders-api-orders-api 18080:8080 >/tmp/shoplite-port-forward.log 2>&1 &
           PORT_FORWARD_PID=$!
-          cleanup_port_forward() {
-            kill "${PORT_FORWARD_PID}" 2>/dev/null || true
-          }
-          trap 'cleanup_port_forward' EXIT
           for attempt in $(seq 1 30); do
             if curl --silent --fail http://127.0.0.1:18080/health >/dev/null; then
               break
@@ -215,7 +215,7 @@ jobs:
           done
           curl --fail --show-error http://127.0.0.1:18080/health
           curl --fail --show-error http://127.0.0.1:18080/ready
-          cleanup_port_forward
-          trap rollback_on_failure EXIT
+          kill "${PORT_FORWARD_PID}" 2>/dev/null || true
+          PORT_FORWARD_PID=""
           trap - EXIT
           echo "Deployed ${IMAGE_TAG} successfully to ${EXPECTED_CONTEXT}."

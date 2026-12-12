@@ -24,10 +24,10 @@ data "aws_region" "current" {}
 
 # KMS key policies must use Resource = "*"; the key ARN is implicit in the policy attachment.
 # The account-root principal delegates key administration to IAM within this account.
-#checkov:skip=CKV_AWS_111:KMS key policy uses the AWS-required wildcard resource form.
-#checkov:skip=CKV_AWS_356:KMS key policy Resource wildcard is required and scoped by the attached key.
-#checkov:skip=CKV_AWS_109:Account-root key administration is intentionally retained for recoverable key management.
 data "aws_iam_policy_document" "flow_logs_kms" {
+  #checkov:skip=CKV_AWS_111:KMS key policy uses the AWS-required wildcard resource form.
+  #checkov:skip=CKV_AWS_356:KMS key policy Resource wildcard is required and scoped by the attached key.
+  #checkov:skip=CKV_AWS_109:Account-root key administration is intentionally retained for recoverable key management.
   statement {
     sid    = "EnableAccountAdministration"
     effect = "Allow"

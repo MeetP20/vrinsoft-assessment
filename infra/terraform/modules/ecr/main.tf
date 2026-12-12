@@ -2,10 +2,10 @@ data "aws_caller_identity" "current" {}
 
 # KMS key policies must use Resource = "*"; the key ARN is implicit in the policy attachment.
 # The account-root principal delegates key administration to IAM within this account.
-#checkov:skip=CKV_AWS_111:KMS key policy uses the AWS-required wildcard resource form.
-#checkov:skip=CKV_AWS_356:KMS key policy Resource wildcard is required and scoped by the attached key.
-#checkov:skip=CKV_AWS_109:Account-root key administration is intentionally retained for recoverable key management.
 data "aws_iam_policy_document" "ecr_kms" {
+  #checkov:skip=CKV_AWS_111:KMS key policy uses the AWS-required wildcard resource form.
+  #checkov:skip=CKV_AWS_356:KMS key policy Resource wildcard is required and scoped by the attached key.
+  #checkov:skip=CKV_AWS_109:Account-root key administration is intentionally retained for recoverable key management.
   statement {
     sid    = "EnableAccountAdministration"
     effect = "Allow"
@@ -36,7 +36,7 @@ resource "aws_ecr_repository" "this" {
 
   encryption_configuration {
     encryption_type = "KMS"
-    kms_key          = aws_kms_key.ecr.arn
+    kms_key         = aws_kms_key.ecr.arn
   }
 
   tags = merge(var.tags, { Name = var.name })
@@ -56,7 +56,7 @@ resource "aws_ecr_lifecycle_policy" "this" {
         countNumber = 14
       }
       action = { type = "expire" }
-    }, {
+      }, {
       rulePriority = 2
       description  = "Keep the most recent 30 tagged images"
       selection = {

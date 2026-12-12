@@ -10,7 +10,7 @@ module "eks" {
   endpoint_private_access = true
   endpoint_public_access  = false
 
-  enable_irsa                               = true
+  enable_irsa                              = true
   enable_cluster_creator_admin_permissions = true
 
   addons = {

@@ -26,18 +26,18 @@ variable "deletion_protection" {
   type = bool
 }
 variable "db_username" {
-  type = string
+  type    = string
   default = "shoplite_app"
 }
 variable "db_name" {
-  type = string
+  type    = string
   default = "shoplite"
 }
 variable "engine_version" {
-  type = string
+  type    = string
   default = "16.4"
 }
 variable "tags" {
-  type = map(string)
+  type    = map(string)
   default = {}
 }

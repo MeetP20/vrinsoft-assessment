@@ -9,7 +9,7 @@ __pycache__/
 .terraform/
 *.tfplan
 .DS_Store
-
+.venv-checkov/
 # Terraform
 **/.terraform/*
 *.tfstate

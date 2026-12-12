@@ -8,10 +8,10 @@ data "aws_caller_identity" "current" {}
 
 # KMS key policies must use Resource = "*"; the key ARN is implicit in the policy attachment.
 # The account-root principal delegates key administration to IAM within this account.
-#checkov:skip=CKV_AWS_111:KMS key policy uses the AWS-required wildcard resource form.
-#checkov:skip=CKV_AWS_356:KMS key policy Resource wildcard is required and scoped by the attached key.
-#checkov:skip=CKV_AWS_109:Account-root key administration is intentionally retained for recoverable key management.
 data "aws_iam_policy_document" "database_kms" {
+  #checkov:skip=CKV_AWS_111:KMS key policy uses the AWS-required wildcard resource form.
+  #checkov:skip=CKV_AWS_356:KMS key policy Resource wildcard is required and scoped by the attached key.
+  #checkov:skip=CKV_AWS_109:Account-root key administration is intentionally retained for recoverable key management.
   statement {
     sid    = "EnableAccountAdministration"
     effect = "Allow"
@@ -98,8 +98,8 @@ resource "aws_db_parameter_group" "this" {
 
 # Automatic rotation is intentionally not enabled: it requires a separately
 # packaged and network-connected rotation Lambda, plus application coordination.
-#checkov:skip=CKV2_AWS_57:Rotation Lambda and application credential refresh workflow are outside this assessment's scope.
 resource "aws_secretsmanager_secret" "database" {
+  #checkov:skip=CKV2_AWS_57:Rotation Lambda and application credential refresh workflow are outside this assessment's scope.
   name                    = "${var.name}/database"
   description             = "Generated PostgreSQL credentials for ${var.name}"
   kms_key_id              = aws_kms_key.database.arn
@@ -108,29 +108,29 @@ resource "aws_secretsmanager_secret" "database" {
 }
 
 resource "aws_db_instance" "this" {
-  identifier                   = "${var.name}-postgres"
-  engine                       = "postgres"
-  engine_version               = var.engine_version
-  instance_class               = var.instance_class
-  allocated_storage            = var.allocated_storage
-  storage_type                 = "gp3"
-  storage_encrypted            = true
-  kms_key_id                   = aws_kms_key.database.arn
-  db_name                      = var.db_name
-  username                     = var.db_username
-  password                     = random_password.database.result
-  port                         = 5432
-  db_subnet_group_name         = aws_db_subnet_group.this.name
-  vpc_security_group_ids       = [aws_security_group.database.id]
-  parameter_group_name         = aws_db_parameter_group.this.name
-  publicly_accessible          = false
-  multi_az                     = var.environment == "prod"
-  backup_retention_period      = var.backup_retention_period
-  deletion_protection          = var.deletion_protection
-  auto_minor_version_upgrade   = true
-  copy_tags_to_snapshot        = true
-  skip_final_snapshot          = var.environment != "prod"
-  final_snapshot_identifier    = var.environment == "prod" ? "${var.name}-final-snapshot" : null
+  identifier                      = "${var.name}-postgres"
+  engine                          = "postgres"
+  engine_version                  = var.engine_version
+  instance_class                  = var.instance_class
+  allocated_storage               = var.allocated_storage
+  storage_type                    = "gp3"
+  storage_encrypted               = true
+  kms_key_id                      = aws_kms_key.database.arn
+  db_name                         = var.db_name
+  username                        = var.db_username
+  password                        = random_password.database.result
+  port                            = 5432
+  db_subnet_group_name            = aws_db_subnet_group.this.name
+  vpc_security_group_ids          = [aws_security_group.database.id]
+  parameter_group_name            = aws_db_parameter_group.this.name
+  publicly_accessible             = false
+  multi_az                        = var.environment == "prod"
+  backup_retention_period         = var.backup_retention_period
+  deletion_protection             = var.deletion_protection
+  auto_minor_version_upgrade      = true
+  copy_tags_to_snapshot           = true
+  skip_final_snapshot             = var.environment != "prod"
+  final_snapshot_identifier       = var.environment == "prod" ? "${var.name}-final-snapshot" : null
   enabled_cloudwatch_logs_exports = ["postgresql", "upgrade"]
 
   iam_database_authentication_enabled = true

@@ -30,7 +30,7 @@ echo "== TFLint =="
 tflint --recursive --config "$ROOT_DIR/.tflint.hcl" --chdir "$ROOT_DIR/infra/terraform"
 
 echo "== Checkov =="
-checkov -d "$ROOT_DIR/infra/terraform" --framework terraform
+checkov -d "$ROOT_DIR/infra/terraform" --framework terraform --config-file "$ROOT_DIR/.checkov.yaml"
 
 echo "All configured Task 2 validation commands completed successfully."
 echo "This script does not create or modify AWS infrastructure."

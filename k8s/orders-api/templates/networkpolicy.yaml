@@ -23,6 +23,15 @@ spec:
       ports:
         - protocol: TCP
           port: {{ .Values.containerPort }}
+    {{- if .Values.ingress.enabled }}
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.ingress.controllerNamespace | default "ingress-nginx" }}
+      ports:
+        - protocol: TCP
+          port: {{ .Values.containerPort }}
+    {{- end }}
   egress:
     - to:
         - namespaceSelector:

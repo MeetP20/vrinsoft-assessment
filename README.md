@@ -80,3 +80,8 @@ bash scripts/validate-task2.sh
 ~~~
 
 Terraform checks are static/local only; no AWS resources have been applied. Validation results must be recorded after running the commands on the candidate workstation.
+
+
+## Task 3 — Kubernetes (Helm)
+
+The Helm chart and environment values are in [k8s/orders-api](k8s/orders-api/README.md). Implementation details and local kind validation steps are in [docs/task-3-kubernetes.md](docs/task-3-kubernetes.md). The chart is committed; local lint, kubeconform, rollout, smoke, rolling-restart, and database-failure tests still need to be run and evidenced on the candidate workstation.

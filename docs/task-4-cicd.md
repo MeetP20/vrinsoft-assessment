@@ -2,31 +2,37 @@
 
 ## Implemented workflows
 
-- .github/workflows/ci.yml runs on pull requests to main and pushes to main.
+- `.github/workflows/ci.yml` runs on pull requests to `main` and pushes to `main`.
 - Python quality: Ruff lint and pytest unit tests.
 - Terraform quality: format check, backend-free init/validate for dev and prod, TFLint and Checkov.
 - Kubernetes quality: Helm lint/template for dev and prod, followed by strict kubeconform validation.
-- Container: build once per workflow run, tag with the 40-character Git commit SHA, and run Trivy.
-- Main branch: publish that exact SHA-tagged image to GHCR using the ephemeral GITHUB_TOKEN; no long-lived registry credential is stored.
-- Main branch: a serialized dev deployment hand-off job prints the exact Helm deployment, smoke-test and rollback commands.
-- .github/workflows/promote-production.yml is manually dispatched with an immutable GHCR image tag and uses the protected GitHub Environment named production as the approval gate.
+- Container: build from the commit and run Trivy. The scan is report-only with `--exit-code 0`.
+- Main branch: after all hosted validation jobs pass, a deployment job targets a repository-level self-hosted GitHub Actions runner on the machine hosting the local Kind cluster.
+- The self-hosted job builds the same commit locally, loads the image into Kind cluster `shoplite-multi`, upgrades the `orders-api` Helm release, waits for rollout, and checks `/health` and `/ready`.
+- If the Helm upgrade or smoke checks fail, the job attempts to roll back to the previous Helm revision. If this is the first install, it removes the newly created release.
+- `.github/workflows/promote-production.yml` remains a manual, approval-gated production promotion hand-off.
+
+## Self-hosted runner prerequisites
+
+Register a **repository-level** self-hosted runner for this repository on the Ubuntu machine that hosts Kind. It must carry the default labels `self-hosted`, `linux`, and `x64`, and have these tools installed and available to the runner service account:
+
+- Docker Engine, with permission to use the Docker socket.
+- Kind, kubectl and Helm.
+- Python 3 and curl.
+- A kubeconfig context named `kind-shoplite-multi` pointing to the local cluster.
+- The `shoplite` namespace and the local-only Secret `orders-api-db` containing `DB_PASSWORD`.
+
+The workflow deliberately checks the current context and required Secret before deploying. Do not expose the Kubernetes API publicly. Do not run untrusted pull-request code on a self-hosted runner: the deploy job only runs on pushes to `main`, after the hosted validation jobs pass. Keep the runner dedicated to this repository and do not use it for untrusted workflows.
 
 ## Deliberate limitations and deviations
 
-1. **Trivy is report-only in CI.** The image scan runs and reports Critical findings, but --exit-code 0 is used so the known base-image findings do not block the rest of the assessment pipeline. This is a conscious deviation from the brief's requirement to fail pull requests on Critical findings. The current image scan previously reported two Critical Debian OS-package findings (SQLite and zlib); these are not suppressed or represented as fixed. Re-enable a blocking gate after the image findings are remediated.
-2. **Terraform plan is not run.** Terraform formatting, validation, TFLint and Checkov run without AWS credentials. A plan requires an AWS sandbox or configured LocalStack endpoint; neither is provisioned here. The workflow explicitly reports this limitation instead of fabricating a plan.
-3. **Deployment is stubbed, not executed against a remote cluster.** No remote dev/prod Kubernetes endpoint or cluster credentials are configured. The dev job prints the Helm deploy, health/readiness smoke-test and rollback commands. Production promotion is manually approval-gated and prints the same-image promotion/rollback hand-off. The brief permits deployment steps to be stubbed with a clear explanation.
-4. **Production rollback is documented, not automatically exercised.** When a real cluster is connected, the deployment job must wrap helm upgrade and smoke tests, then run helm rollback on failure. No successful production deployment is claimed.
+1. **Trivy is report-only in CI.** The image scan runs and reports Critical findings, but `--exit-code 0` is used so known base-image findings do not block the assessment pipeline. The current image scan previously reported two Critical Debian OS-package findings (SQLite and zlib); these are not suppressed or represented as fixed. Re-enable a blocking gate after remediation.
+2. **No registry push is configured in the current CI workflow.** The earlier GHCR publish attempt uploaded layers but failed at the final manifest push with a registry `denied` response. To keep the local Kind CD path independent of that unresolved registry permission, the self-hosted runner rebuilds the image from the exact commit and loads it directly into Kind. This means the current workflow does not yet satisfy the brief's registry-publish requirement.
+3. **Terraform plan is not run.** Terraform formatting, validation, TFLint and Checkov run without AWS credentials. A plan requires an AWS sandbox or configured LocalStack endpoint; neither is provisioned here.
+4. **Local deployment requires the self-hosted runner.** The deployment job is configured but has not been run or verified. It assumes the runner is registered, the local Kind cluster is running, the kubeconfig context and local Secret exist, and the runner account can access Docker and the cluster.
+5. **Production promotion remains a hand-off.** The manual production workflow is approval-gated but does not deploy to a real production cluster. Production credentials, cluster access and a registry-backed immutable image promotion path are not configured.
 
-## Required GitHub setup for live deployment
-
-1. Create a GitHub Environment named production and configure required reviewers.
-2. Configure a protected self-hosted runner or a secure cluster access mechanism for dev and prod.
-3. Prefer GitHub OIDC with narrowly scoped IAM trust if AWS is used; do not add long-lived AWS access keys.
-4. Add environment-specific endpoint/cluster configuration and implement the currently stubbed Helm deploy and smoke-test commands.
-5. Keep deployment concurrency groups enabled so two releases cannot mutate the same environment simultaneously.
-
-## Reproduce locally
+## Reproduce hosted checks locally
 
 ```bash
 python -m pip install -r app/requirements-dev.txt ruff==0.11.13
@@ -45,4 +51,4 @@ helm lint k8s/orders-api -f k8s/orders-api/values-prod.yaml
 
 ## Status
 
-Workflow implementation is committed. Final acceptance remains pending until the latest GitHub Actions run passes all runnable jobs. A green CI run does not imply that a cloud Terraform plan or remote dev/prod deployment occurred.
+The CI and local Kind CD workflow definitions are committed. **No new workflow run or deployment has been triggered as part of this change.** The self-hosted runner must be registered and the local prerequisites above must be in place before a push to `main` can execute the deployment job. The GHCR publish requirement remains outstanding.

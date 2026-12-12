@@ -1,0 +1,5 @@
+# This is the sole documented Checkov exception for Task 2.
+# Automatic Secrets Manager rotation needs a VPC-connected rotation Lambda
+# and coordinated application credential refresh; see infra/terraform/README.md.
+skip-check:
+  - CKV2_AWS_57

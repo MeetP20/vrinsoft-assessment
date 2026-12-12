@@ -21,7 +21,7 @@ Implemented resources and controls:
 
 ## Local kind validation
 
-The chart has been committed, but the candidate must run the following commands on the Ubuntu workstation and record actual output before marking Task 3 verified.
+The chart was validated on the candidate's Ubuntu workstation using Helm 3.18.0 and a local Kind cluster (`my-cluster`, Kubernetes server v1.37.0-rc.1). The checks and outcomes recorded below are actual candidate-provided terminal results.
 
 ```bash
 docker build -f docker/Dockerfile -t shoplite/orders-api:local .
@@ -48,6 +48,18 @@ helm template orders-api k8s/orders-api -n shoplite -f k8s/orders-api/values-pro
 
 The production values intentionally contain a placeholder private RDS hostname. Replace it with the Terraform output before a real production deployment. The chart does not create production credentials.
 
+## Recorded local validation results
+
+- `helm lint` with both `values-dev.yaml` and `values-prod.yaml`: passed; 0 charts failed. Helm printed only the informational recommendation that `Chart.yaml` include an icon.
+- `helm template` for dev and prod: both rendered successfully (approximately 7.9 KB and 7.4 KB respectively).
+- `kubectl apply --dry-run=server` for both rendered manifests: accepted by the Kubernetes API server. Dev resources included the local PostgreSQL StatefulSet; production rendered without it and included HPA and Ingress.
+- Local image loaded into Kind and dev Helm release installed. API and PostgreSQL pods reached `1/1 Running`; the PostgreSQL PVC was provisioned using the default `standard` local-path StorageClass.
+- API smoke tests: `/health` 200, `/ready` 200, `POST /orders` 201, `GET /orders` 200 and returned the created order, and `/metrics` exposed request counters and latency histograms.
+- Database failure test: scaling PostgreSQL to zero caused `/ready` to return 503 while `/health` remained 200; the API pod became `0/1 Ready`. Scaling PostgreSQL back to one restored `/ready` to 200.
+- Persistence check after PostgreSQL restart: `GET /orders` returned the previously created order (`id: 1`, item `book`, quantity `2`), confirming the data persisted across the StatefulSet pod restart.
+
+Not yet tested: kubeconform schema validation, rolling-restart request continuity/load loop, and multi-node topology spreading. No production deployment was performed.
+
 ## Smoke test and resilience checks
 
 ```bash
@@ -68,4 +80,4 @@ For rolling-restart testing, run a repeated curl loop in one terminal while exec
 - The local PostgreSQL StatefulSet and manually created Secret are for local testing only.
 - Pod topology spreading is configured by hostname. A single-node kind cluster cannot demonstrate multi-node distribution.
 - Production egress is restricted to TCP/5432, but NetworkPolicy cannot express a dynamic RDS endpoint. Add destination CIDR selectors once the RDS subnet CIDRs are known, or enforce the restriction with AWS security groups (already defined in Terraform).
-- Chart lint, kubeconform, rollout, load-loop, and database-failure tests remain pending candidate execution.
+- A single-node Kind cluster cannot demonstrate multi-node topology spreading. kubeconform and rolling-restart request-continuity testing remain outstanding.

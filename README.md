@@ -42,6 +42,10 @@ python -m pip install -r app/requirements-dev.txt
 (cd app && pytest -q)
 ```
 
+## Assessment acceptance matrix
+
+See [ACCEPTANCE_CRITERIA.md](ACCEPTANCE_CRITERIA.md) for a requirement-by-requirement status against the original candidate brief, validation evidence, outstanding gaps and submission checklist.
+
 ## Assessment implementation status
 
 See [AI_HANDOFF_CONTEXT.md](AI_HANDOFF_CONTEXT.md) for the detailed Task 1–5 checklist and verification status. Do not treat an artifact as verified until its corresponding command has been run and its output recorded.

@@ -84,4 +84,4 @@ Terraform checks are static/local only; no AWS resources have been applied. Vali
 
 ## Task 3 — Kubernetes (Helm)
 
-The Helm chart and environment values are in [k8s/orders-api](k8s/orders-api/README.md). Implementation details and local kind validation steps are in [docs/task-3-kubernetes.md](docs/task-3-kubernetes.md). The chart is committed; local lint, kubeconform, rollout, smoke, rolling-restart, and database-failure tests still need to be run and evidenced on the candidate workstation.
+The Helm chart and environment values are in [k8s/orders-api](k8s/orders-api/README.md). Implementation details and local kind validation steps are in [docs/task-3-kubernetes.md](docs/task-3-kubernetes.md). The chart passed Helm lint for dev/prod, template rendering, Kubernetes server-side dry-run, local Kind deployment, API CRUD/metrics smoke tests, database-failure readiness checks, and PostgreSQL persistence after restart. kubeconform and rolling-restart request-continuity tests remain outstanding. See [Task 3 validation record](docs/task-3-kubernetes.md).

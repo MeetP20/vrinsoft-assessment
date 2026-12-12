@@ -58,3 +58,6 @@ A real terraform plan is not claimed: the candidate does not have an AWS account
 ## Current status
 
 Implementation files are committed, but validation remains pending candidate execution. Add the actual command outputs and any Checkov exceptions here after running the script. No AWS resources have been created.
+
+
+KMS policy scanner exceptions: CKV_AWS_111, CKV_AWS_356, and CKV_AWS_109 are narrowly suppressed on the three KMS key policy documents. Their wildcard resource is scoped to the key to which each policy is attached, and account-root delegation is retained for safe account-level key administration. CloudWatch Logs key use remains restricted by the log-group encryption-context condition.

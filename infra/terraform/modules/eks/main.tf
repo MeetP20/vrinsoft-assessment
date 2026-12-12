@@ -1,17 +1,19 @@
+# Checkov CKV_TF_1 is not applicable to Terraform Registry modules:
+# the registry source is pinned to the immutable module release version below.
+#checkov:skip=CKV_TF_1:Terraform Registry module is pinned to exact version 21.30.2.
 module "eks" {
   source  = "terraform-aws-modules/eks/aws"
   version = "21.30.2"
 
   name               = var.name
   kubernetes_version = var.kubernetes_version
-
-  vpc_id     = var.vpc_id
-  subnet_ids = var.private_subnet_ids
+  vpc_id             = var.vpc_id
+  subnet_ids         = var.private_subnet_ids
 
   endpoint_private_access = true
   endpoint_public_access  = false
 
-  enable_irsa = true
+  enable_irsa                               = true
   enable_cluster_creator_admin_permissions = true
 
   addons = {

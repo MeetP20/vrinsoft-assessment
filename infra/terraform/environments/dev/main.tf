@@ -53,7 +53,7 @@ module "database" {
   instance_class = var.db_instance_class
   allocated_storage = var.db_allocated_storage
   backup_retention_period = 1
-  deletion_protection = false
+  deletion_protection = true
   tags = local.tags
 }
 module "ecr" {

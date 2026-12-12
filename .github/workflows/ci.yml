@@ -125,9 +125,8 @@ jobs:
           docker build --pull -f docker/Dockerfile -t "${IMAGE_TAG}" .
 
       - name: Trivy vulnerability report
-        env:
-          IMAGE_TAG: ghcr.io/${{ github.repository_owner }}/shoplite-orders-api:${{ github.sha }}
         run: |
+          IMAGE_TAG="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/shoplite-orders-api:${GITHUB_SHA}"
           docker run --rm \
             -v /var/run/docker.sock:/var/run/docker.sock \
             -v "${HOME}/.cache/trivy:/root/.cache/" \
@@ -166,6 +165,6 @@ jobs:
           echo "CI published ${IMAGE_TAG} to GHCR."
           echo "Deployment is intentionally stubbed: this repository has no remote dev cluster or kubeconfig."
           echo "Configure a protected runner/cluster connection, then run:"
-          echo "helm upgrade --install orders-api ./k8s/orders-api -n shoplite --create-namespace -f ./k8s/orders-api/values-dev.yaml --set image.repository=ghcr.io/${GITHUB_REPOSITORY_OWNER}/shoplite-orders-api --set image.tag=${GITHUB_SHA}"
+          echo "helm upgrade --install orders-api ./k8s/orders-api -n shoplite --create-namespace -f ./k8s/orders-api/values-dev.yaml --set image.repository=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/shoplite-orders-api --set image.tag=${GITHUB_SHA}"
           echo "Smoke test: curl -f https://<dev-endpoint>/health && curl -f https://<dev-endpoint>/ready"
           echo "Rollback on failed rollout/smoke test: helm rollback orders-api <previous-revision> -n shoplite"

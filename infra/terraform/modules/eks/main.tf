@@ -1,9 +1,6 @@
-# Checkov CKV_TF_1 is not applicable to Terraform Registry modules:
-# the registry source is pinned to the immutable module release version below.
-#checkov:skip=CKV_TF_1:Terraform Registry module is pinned to exact version 21.30.2.
+# Pin the upstream release to its immutable Git commit for supply-chain integrity.
 module "eks" {
-  source  = "terraform-aws-modules/eks/aws"
-  version = "21.30.2"
+  source = "git::https://github.com/terraform-aws-modules/terraform-aws-eks.git?ref=25c846a384bc66d16cc801d2f851431deb38de5d"
 
   name               = var.name
   kubernetes_version = var.kubernetes_version

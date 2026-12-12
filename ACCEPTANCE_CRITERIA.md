@@ -9,7 +9,7 @@ This document maps the **DevOps Practical Assessment – Candidate Brief** to th
 | 1. Containerization | **Partially met** | Image is 138.24 MB and functional smoke tests passed. Trivy reports 2 CRITICAL and 85 HIGH OS-package findings; these are documented, not fixed. Original starter-image size was not measured. |
 | 2. Infrastructure as Code | **Locally validated; cloud plan not run** | Terraform formatting, validation, TFLint and Checkov results are recorded. No AWS account is available; no plan/apply or cloud deployment is claimed. |
 | 3. Kubernetes | **Locally validated** | Helm lint, kubeconform, server dry-run, local kind deployment, API/database resilience, rolling-restart, three-node scheduling/worker-drain and HPA scale-up/scale-down tests passed. Production integrations remain unverified. |
-| 4. CI/CD | **Pending** | Pipeline not yet implemented/validated. |
+| 4. CI/CD | **Implemented; GitHub Actions validation pending** | PR/main workflows now run Python, Terraform, Helm/Kubernetes and image checks; main publishes a SHA-tagged GHCR image. Dev/prod deployment steps are explicitly stubbed because no remote cluster is configured. Trivy is report-only by user decision despite two known Critical findings; Terraform plan is not run without AWS/LocalStack. See [Task 4 CI/CD report](docs/task-4-cicd.md). |
 | 5. Observability | **Pending** | Prometheus/Grafana deployment, SLOs, alert rules, dashboard, structured logging and runbook not yet implemented/validated. |
 
 ---
@@ -128,6 +128,22 @@ The brief requires the following. These items are **pending** until the workflow
 - [ ] If using GitOps instead, document promotion and rollback.
 
 **Constraint:** The candidate has no AWS account. Cloud deployment jobs may be safely gated or documented/stubbed, as explicitly permitted by the brief. Do not claim a real registry push or AWS deployment without evidence.
+
+---
+
+## Task 4 — CI/CD
+
+- [x] GitHub Actions workflow added for pull requests and pushes to main.
+- [x] Python Ruff lint and pytest unit tests included.
+- [x] Terraform fmt, validate, TFLint and Checkov included.
+- [x] Helm lint/template and strict kubeconform validation included for dev/prod.
+- [x] Image built with immutable commit-SHA tag; main publishes to GHCR using GITHUB_TOKEN.
+- [ ] Critical-vulnerability blocking gate — intentionally report-only for this submission; two known Critical OS-package findings remain.
+- [ ] Terraform plan artifact — not generated; AWS/LocalStack plan environment is unavailable.
+- [x] Dev deployment hand-off and production approval-gated promotion stub documented; no remote deployment is claimed.
+- [ ] Final GitHub Actions run — pending validation after latest workflow changes.
+
+**Evidence:** [Task 4 CI/CD report](docs/task-4-cicd.md), [CI workflow](.github/workflows/ci.yml), [production promotion workflow](.github/workflows/promote-production.yml).
 
 ---
 

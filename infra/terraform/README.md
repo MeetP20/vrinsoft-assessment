@@ -4,11 +4,11 @@ This directory contains reusable Terraform modules and separate environment root
 
 ## Architecture
 
-- **Network:** VPC across two AZs, public and private subnets, Internet Gateway, NAT gateways, and subnet role tags for Kubernetes load balancers.
+- **Network:** VPC across two AZs, public and private subnets, Internet Gateway, NAT gateways, and subnet role tags for Kubernetes load balancers. Public subnets do not auto-assign public IPv4 addresses. The VPC default security group has no ingress or egress rules. VPC Flow Logs capture all traffic in a CloudWatch log group retained for 30 days.
 - **NAT cost:** dev shares one NAT gateway across both private subnets; prod uses one NAT gateway per AZ to avoid a single-AZ NAT dependency.
 - **EKS:** uses the pinned official `terraform-aws-modules/eks/aws` module (21.30.2) to create the managed control plane, managed node group, IAM roles, cluster security group, add-ons, and OIDC provider. Worker nodes and the Kubernetes API endpoint use private networking; administer the cluster from a connected VPC/VPN/bastion. IRSA is enabled by the module, while the separate workload IAM module grants access only to the ShopLite database secret.
-- **RDS:** PostgreSQL in private subnets, non-public, encrypted storage, automated backups (1 day dev / 7 days prod), and ingress only from the EKS cluster security group. Prod enables Multi-AZ and deletion protection.
-- **ECR:** immutable image tags, scan-on-push, AES256 encryption, and lifecycle cleanup.
+- **RDS:** PostgreSQL in private subnets, non-public, encrypted storage, automated backups (1 day dev / 7 days prod), and ingress only from the EKS cluster security group. Both environments enable deletion protection; prod also enables Multi-AZ. A customer-managed KMS key encrypts the database and secret, with key rotation enabled. Enhanced Monitoring, Performance Insights, IAM database authentication, and PostgreSQL statement logging are enabled.
+- **ECR:** immutable image tags, scan-on-push, customer-managed KMS encryption with key rotation, and lifecycle cleanup.
 - **Database credentials:** generated with random_password, stored in Secrets Manager, and never exposed as Terraform outputs or input variables.
 - **Pod access:** IRSA role trust is restricted to the shoplite:orders-api Kubernetes service account. Its policy grants GetSecretValue and DescribeSecret only on this environment's database secret.
 - **Tags:** resources use project, env, and owner tags where the AWS resource supports tagging.
@@ -23,11 +23,11 @@ This directory contains reusable Terraform modules and separate environment root
 | RDS | db.t3.micro, 20 GiB | db.t3.small, 50 GiB |
 | RDS backups | 1 day | 7 days |
 | RDS Multi-AZ | No | Yes |
-| RDS deletion protection | No | Yes |
+| RDS deletion protection | Yes | Yes |
 
-The EKS Kubernetes version defaults to 1.36, which is in standard support as of December 2026. The AWS provider is pinned to 6.75.0 and the EKS module is pinned to 21.30.2 and Terraform requires 1.10.0 or newer (for S3 native state locking). The defaults are assessment-sized examples and should be reviewed against the target AWS region's available Kubernetes and RDS engine versions before deployment.
+The EKS Kubernetes version defaults to 1.36. The AWS provider is pinned to 6.75.0 and the EKS module is pinned to 21.30.2 and Terraform requires 1.10.0 or newer (for S3 native state locking). The defaults are assessment-sized examples and should be reviewed against the target AWS region's available Kubernetes and RDS engine versions before deployment.
 
-## State and secrets
+## Security scanner notes\n\nCheckov's `CKV_TF_1` check expects Git commit hashes for module sources, while the EKS module is sourced from the Terraform Registry and pinned to the exact release `21.30.2`; the check is narrowly suppressed on that module because the registry version constraint provides the intended release pin. `CKV2_AWS_57` (automatic Secrets Manager rotation) is narrowly suppressed: rotation requires a separately packaged, VPC-connected Lambda and a coordinated application credential-refresh workflow. The database secret remains KMS-encrypted and access is restricted through the workload's IRSA role.\n\nThe additional KMS keys, VPC Flow Logs, RDS Enhanced Monitoring, Performance Insights, and IAM database authentication are included as practice hardening examples. They may incur AWS charges if deployed.\n\n## State and secrets
 
 The S3 backend block is commented in each environment so local validation does not require a state bucket. Before any shared or real deployment, create a private S3 state bucket with versioning, encryption, and restricted access, then uncomment the backend block and set its bucket name. use_lockfile = true enables S3-native state locking; do not use a shared state file without locking.
 

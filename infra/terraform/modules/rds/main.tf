@@ -4,10 +4,26 @@ resource "random_password" "database" {
   override_special = "!#$%&*()-_=+[]{}<>:?"
 }
 
+data "aws_caller_identity" "current" {}
+
+data "aws_iam_policy_document" "database_kms" {
+  statement {
+    sid    = "EnableAccountAdministration"
+    effect = "Allow"
+    principals {
+      type        = "AWS"
+      identifiers = ["arn:aws:iam::${data.aws_caller_identity.current.account_id}:root"]
+    }
+    actions   = ["kms:*"]
+    resources = ["*"]
+  }
+}
+
 resource "aws_kms_key" "database" {
   description             = "Encryption key for ${var.name} database and secret"
   enable_key_rotation     = true
   deletion_window_in_days = 7
+  policy                  = data.aws_iam_policy_document.database_kms.json
   tags                    = merge(var.tags, { Name = "${var.name}-database-key" })
 }
 
@@ -63,6 +79,12 @@ resource "aws_db_parameter_group" "this" {
   parameter {
     name         = "log_statement"
     value        = "all"
+    apply_method = "pending-reboot"
+  }
+
+  parameter {
+    name         = "rds.force_ssl"
+    value        = "1"
     apply_method = "pending-reboot"
   }
 

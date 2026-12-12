@@ -1,0 +1,43 @@
+name: Promote image to production
+
+on:
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: "Exact immutable GHCR image tag (commit SHA) to promote"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: deploy-shoplite-production
+  cancel-in-progress: false
+
+jobs:
+  promote:
+    name: Production promotion (approval-gated stub)
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Validate immutable image reference
+        env:
+          IMAGE_TAG: ${{ inputs.image_tag }}
+        run: |
+          if [[ ! "${IMAGE_TAG}" =~ ^ghcr\.io/[a-zA-Z0-9_.-]+/shoplite-orders-api:[0-9a-f]{40}$ ]]; then
+            echo "Expected ghcr.io/<owner>/shoplite-orders-api:<40-character-commit-sha>"
+            exit 1
+          fi
+          echo "Requested production image: ${IMAGE_TAG}"
+
+      - name: Production deployment hand-off
+        env:
+          IMAGE_TAG: ${{ inputs.image_tag }}
+        run: |
+          echo "GitHub Environment 'production' approval has been granted."
+          echo "Deployment remains stubbed because no production cluster credentials or endpoint are configured."
+          echo "Deploy this exact image tag (do not rebuild it) using the production Helm values."
+          echo "After deployment, run /health and /ready smoke tests."
+          echo "If rollout or smoke tests fail, run: helm rollback orders-api <previous-revision> -n shoplite"

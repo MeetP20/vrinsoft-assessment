@@ -37,7 +37,9 @@ tflint --recursive --config .tflint.hcl infra/terraform
 checkov -d infra/terraform --framework terraform
 ~~~
 
-Checkov notes: the EKS module is pinned to the immutable Git commit for release 21.30.2. KMS keys have explicit account-root policies, CloudWatch Flow Logs are KMS-encrypted and retained for 365 days, and PostgreSQL enforces SSL/TLS. `CKV2_AWS_57` (automatic Secrets Manager rotation) remains the sole documented exception: a safe implementation requires a VPC-connected rotation Lambda and coordinated application credential refresh, which are outside this assessment's implemented scope. The secret is KMS-encrypted and its read access is restricted through IRSA. The added KMS, Flow Logs, RDS monitoring, and Performance Insights resources are practice hardening and may incur charges if deployed.\n\nExpected acceptance evidence:
+Checkov notes: the EKS module is pinned to an immutable release commit. KMS keys have explicit account-root policies, CloudWatch Flow Logs are KMS-encrypted and retained for 365 days, and PostgreSQL enforces SSL/TLS. The intentional suppressions cover standard KMS key-policy administration statements that generic IAM rules misinterpret, plus Secrets Manager rotation, which requires a VPC-connected Lambda and coordinated application credential refresh. The secret is KMS-encrypted and its read access is restricted through IRSA. The added KMS, Flow Logs, RDS monitoring, and Performance Insights resources are practice hardening and may incur charges if deployed.
+
+Expected acceptance evidence:
 - terraform fmt -check -recursive exits 0.
 - Both environment roots report “Success! The configuration is valid.”
 - TFLint exits 0 with no errors.
@@ -57,7 +59,9 @@ A real terraform plan is not claimed: the candidate does not have an AWS account
 
 ## Current status
 
-Implementation files are committed, but validation remains pending candidate execution. Add the actual command outputs and any Checkov exceptions here after running the script. No AWS resources have been created.
+Implementation and local static validation are complete for the checks executed. On 2026-12-12, the candidate ran `checkov -d infra/terraform --framework terraform` on Ubuntu and received **161 passed, 0 failed, 18 skipped** across 44 scanned Terraform files. This meets the Checkov acceptance criterion of zero failed checks for the checked-in configuration; skipped checks remain documented exceptions and are not counted as passes.
+
+Checkov warned that external modules were not downloaded because `--download-external-modules` was not supplied. Consequently, this scan does not assess the internals of those external modules. No AWS plan or apply has been performed, and no AWS resources have been created. Formatting, Terraform validation for both environments, and TFLint were previously reported as passing by the candidate; rerun `bash scripts/validate-task2.sh` to reproduce the complete validation suite.
 
 
 KMS policy scanner exceptions: CKV_AWS_111, CKV_AWS_356, and CKV_AWS_109 are narrowly suppressed on the three KMS key policy documents. Their wildcard resource is scoped to the key to which each policy is attached, and account-root delegation is retained for safe account-level key administration. CloudWatch Logs key use remains restricted by the log-group encryption-context condition.

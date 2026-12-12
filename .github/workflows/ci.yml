@@ -8,7 +8,6 @@ on:
 
 permissions:
   contents: read
-  packages: write
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -110,8 +109,8 @@ jobs:
               -strict -summary < "/tmp/orders-api-${environment}.yaml"
           done
 
-  build-scan-publish:
-    name: Build, scan and publish immutable image
+  build-and-scan-image:
+    name: Build and scan immutable image
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -137,34 +136,86 @@ jobs:
             --exit-code 0 \
             "${IMAGE_TAG}"
 
-      - name: Publish image to GHCR (main only)
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        env:
-          IMAGE_TAG: ghcr.io/${{ github.repository_owner }}/shoplite-orders-api:${{ github.sha }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          IMAGE_TAG="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/shoplite-orders-api:${GITHUB_SHA}"
-          echo "${GH_TOKEN}" | docker login ghcr.io -u "${GITHUB_ACTOR}" --password-stdin
-          docker push "${IMAGE_TAG}"
-          echo "Published immutable commit tag: ${IMAGE_TAG}"
 
-  deploy-dev-stub:
-    name: Dev deployment hand-off (stub)
+  deploy-dev-kind:
+    name: Deploy to local Kind cluster
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [application-tests, terraform-validation, kubernetes-validation, build-scan-publish]
-    runs-on: ubuntu-latest
+    needs: [application-tests, terraform-validation, kubernetes-validation, build-and-scan-image]
+    runs-on: [self-hosted, linux, x64]
+    timeout-minutes: 20
     concurrency:
       group: deploy-shoplite-dev
       cancel-in-progress: false
     steps:
-      - name: Deployment hand-off
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Build image on the Kind host
         env:
-          IMAGE_TAG: ghcr.io/${{ github.repository_owner }}/shoplite-orders-api:${{ github.sha }}
+          IMAGE_TAG: shoplite/orders-api:${{ github.sha }}
         run: |
-          IMAGE_TAG="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/shoplite-orders-api:${GITHUB_SHA}"
-          echo "CI published ${IMAGE_TAG} to GHCR."
-          echo "Deployment is intentionally stubbed: this repository has no remote dev cluster or kubeconfig."
-          echo "Configure a protected runner/cluster connection, then run:"
-          echo "helm upgrade --install orders-api ./k8s/orders-api -n shoplite --create-namespace -f ./k8s/orders-api/values-dev.yaml --set image.repository=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/shoplite-orders-api --set image.tag=${GITHUB_SHA}"
-          echo "Smoke test: curl -f https://<dev-endpoint>/health && curl -f https://<dev-endpoint>/ready"
-          echo "Rollback on failed rollout/smoke test: helm rollback orders-api <previous-revision> -n shoplite"
+          set -euo pipefail
+          docker build --pull -f docker/Dockerfile -t "${IMAGE_TAG}" .
+          kind load docker-image "${IMAGE_TAG}" --name shoplite-multi
+
+      - name: Deploy, wait and smoke-test
+        env:
+          IMAGE_TAG: shoplite/orders-api:${{ github.sha }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          EXPECTED_CONTEXT="kind-shoplite-multi"
+          ACTUAL_CONTEXT="$(kubectl config current-context)"
+          if [[ "${ACTUAL_CONTEXT}" != "${EXPECTED_CONTEXT}" ]]; then
+            echo "Refusing deployment: expected context ${EXPECTED_CONTEXT}, got ${ACTUAL_CONTEXT}" >&2
+            exit 1
+          fi
+
+          kubectl get nodes
+          kubectl -n shoplite get secret orders-api-db
+
+          PREVIOUS_REVISION="$(helm history orders-api -n shoplite -o json 2>/dev/null | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d[-1]["revision"] if d else "")' 2>/dev/null || true)"
+
+          rollback_on_failure() {
+            status=$?
+            if [[ "${status}" -ne 0 ]]; then
+              echo "Deployment or smoke test failed; restoring previous Helm revision."
+              if [[ -n "${PREVIOUS_REVISION}" ]]; then
+                helm rollback orders-api "${PREVIOUS_REVISION}" -n shoplite --wait --timeout 180s || true
+              else
+                helm uninstall orders-api -n shoplite || true
+              fi
+            fi
+            exit "${status}"
+          }
+          trap rollback_on_failure EXIT
+
+          helm upgrade --install orders-api ./k8s/orders-api \
+            --namespace shoplite --create-namespace \
+            -f ./k8s/orders-api/values-dev.yaml \
+            --set image.repository=shoplite/orders-api \
+            --set image.tag="${GITHUB_SHA}" \
+            --set image.pullPolicy=IfNotPresent \
+            --wait --timeout 180s
+
+          kubectl -n shoplite rollout status deployment/orders-api-orders-api --timeout=180s
+
+          kubectl -n shoplite port-forward svc/orders-api-orders-api 18080:8080 >/tmp/shoplite-port-forward.log 2>&1 &
+          PORT_FORWARD_PID=$!
+          cleanup_port_forward() {
+            kill "${PORT_FORWARD_PID}" 2>/dev/null || true
+          }
+          trap 'cleanup_port_forward' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --silent --fail http://127.0.0.1:18080/health >/dev/null; then
+              break
+            fi
+            sleep 2
+          done
+          curl --fail --show-error http://127.0.0.1:18080/health
+          curl --fail --show-error http://127.0.0.1:18080/ready
+          cleanup_port_forward
+          trap rollback_on_failure EXIT
+          trap - EXIT
+          echo "Deployed ${IMAGE_TAG} successfully to ${EXPECTED_CONTEXT}."

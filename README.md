@@ -89,3 +89,8 @@ Terraform checks are static/local only; no AWS resources have been applied. Vali
 ## Task 3 — Kubernetes (Helm)
 
 The Helm chart and environment values are in [k8s/orders-api](k8s/orders-api/README.md). Implementation details and local kind validation steps are in [docs/task-3-kubernetes.md](docs/task-3-kubernetes.md). The chart passed Helm lint and kubeconform schema validation for dev/prod (8 valid resources per environment), template rendering, Kubernetes server-side dry-run, local Kind deployment, API CRUD/metrics smoke tests, database-failure readiness checks, PostgreSQL persistence after restart, and a rolling-restart availability test (60 successful health requests, 0 failures). Multi-node topology spreading remains unverified because the local Kind cluster has one node. No production deployment was performed. See [Task 3 validation record](docs/task-3-kubernetes.md).
+
+
+## Task 4 — CI/CD
+
+GitHub Actions workflows are under [.github/workflows](.github/workflows). The pull-request pipeline runs Python lint/tests, Terraform format/validation/TFLint/Checkov, Helm/kubeconform validation, and a Trivy image report. On pushes to main, the same commit-SHA-tagged image is published to GHCR. Dev deployment and manually approved production promotion are currently explicit hand-off stubs because no remote cluster credentials are configured. The Trivy check is report-only by decision; two Critical base-image findings remain. Terraform plan is not run without AWS or LocalStack. See [Task 4 CI/CD report](docs/task-4-cicd.md).

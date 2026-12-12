@@ -12,7 +12,8 @@ for command in terraform tflint checkov; do
 done
 
 echo "== Terraform formatting =="
-terraform fmt -recursive infra/terraform\nterraform fmt -recursive infra/terraform\nterraform fmt -check -recursive infra/terraform
+terraform fmt -recursive infra/terraform
+terraform fmt -check -recursive infra/terraform
 
 for environment in dev prod; do
   echo "== Terraform init ($environment; backend disabled) =="
@@ -26,7 +27,7 @@ echo "== TFLint initialization =="
 tflint --init --config "$ROOT_DIR/.tflint.hcl"
 
 echo "== TFLint =="
-tflint --recursive --config "$ROOT_DIR/.tflint.hcl" "$ROOT_DIR/infra/terraform"
+tflint --recursive --config "$ROOT_DIR/.tflint.hcl" --chdir "$ROOT_DIR/infra/terraform"
 
 echo "== Checkov =="
 checkov -d "$ROOT_DIR/infra/terraform" --framework terraform

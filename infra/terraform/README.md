@@ -83,3 +83,5 @@ The application can use the AWS SDK default credential chain to retrieve its dat
 ## Validation record
 
 Do not mark checks as passed until they have been run on the candidate's Ubuntu workstation. Record command output or CI evidence here after local validation.
+
+KMS policy scanner exceptions: Checkov reports CKV_AWS_111, CKV_AWS_356, and CKV_AWS_109 on the three customer-managed KMS key policy documents. These are narrowly suppressed on those policy documents only. KMS key policies use `Resource = "*"` because the policy is attached directly to a specific key, so the wildcard does not grant access to every KMS key. The account-root principal is retained as the standard account-level key administration delegation; removing it risks making key administration unrecoverable. The service-principal permissions for CloudWatch Logs remain constrained by the specific log-group encryption context.

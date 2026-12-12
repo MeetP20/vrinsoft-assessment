@@ -57,8 +57,10 @@ The production values intentionally contain a placeholder private RDS hostname. 
 - API smoke tests: `/health` 200, `/ready` 200, `POST /orders` 201, `GET /orders` 200 and returned the created order, and `/metrics` exposed request counters and latency histograms.
 - Database failure test: scaling PostgreSQL to zero caused `/ready` to return 503 while `/health` remained 200; the API pod became `0/1 Ready`. Scaling PostgreSQL back to one restored `/ready` to 200.
 - Persistence check after PostgreSQL restart: `GET /orders` returned the previously created order (`id: 1`, item `book`, quantity `2`), confirming the data persisted across the StatefulSet pod restart.
+- `kubeconform v0.8.0 -strict -summary` against both rendered environments: dev **8 valid, 0 invalid, 0 errors**; prod **8 valid, 0 invalid, 0 errors**.
+- Rolling-restart availability test: a temporary in-cluster curl pod sent 60 requests to the API `/health` endpoint while the Deployment was restarted. Result: **60 successful requests, 0 failed requests**. The rollout completed successfully and the replacement API pod was `1/1 Running`; the Deployment was `1/1 Available`.
 
-Not yet tested: kubeconform schema validation, rolling-restart request continuity/load loop, and multi-node topology spreading. No production deployment was performed.
+No production deployment was performed. Multi-node topology spreading was not tested because the local Kind cluster has only one node.
 
 ## Smoke test and resilience checks
 
@@ -80,4 +82,4 @@ For rolling-restart testing, run a repeated curl loop in one terminal while exec
 - The local PostgreSQL StatefulSet and manually created Secret are for local testing only.
 - Pod topology spreading is configured by hostname. A single-node kind cluster cannot demonstrate multi-node distribution.
 - Production egress is restricted to TCP/5432, but NetworkPolicy cannot express a dynamic RDS endpoint. Add destination CIDR selectors once the RDS subnet CIDRs are known, or enforce the restriction with AWS security groups (already defined in Terraform).
-- A single-node Kind cluster cannot demonstrate multi-node topology spreading. kubeconform and rolling-restart request-continuity testing remain outstanding.
+- A single-node Kind cluster cannot demonstrate multi-node topology spreading. This remains an unverified behavior.

@@ -5,10 +5,10 @@
 Terraform is organized as reusable modules under infra/terraform/modules and two independent root modules under infra/terraform/environments/dev and prod.
 
 Implemented components:
-- Two-AZ VPC with public/private subnets, Internet Gateway, NAT, and EKS subnet role tags.
+- Two-AZ VPC with public/private subnets, Internet Gateway, NAT, VPC Flow Logs, restricted default security group, and EKS subnet role tags. Public subnets do not auto-assign public IPv4 addresses.
 - EKS is provisioned through the pinned official `terraform-aws-modules/eks/aws` 21.30.2 module, including managed control plane, managed node group, cluster IAM/security resources, core add-ons, and IRSA OIDC provider. Worker subnets and the API endpoint are private-only.
-- Private encrypted PostgreSQL RDS with automated backups, Multi-AZ in prod, and ingress restricted to the EKS cluster security group.
-- ECR with immutable tags, scan-on-push, encryption, and lifecycle policy.
+- Private encrypted PostgreSQL RDS with automated backups, deletion protection in both environments, Multi-AZ in prod, and ingress restricted to the EKS cluster security group. Customer-managed KMS encryption, key rotation, enhanced monitoring, Performance Insights, IAM database authentication, and PostgreSQL statement logging are enabled.
+- ECR with immutable tags, scan-on-push, customer-managed KMS encryption with key rotation, and lifecycle policy.
 - Generated database password stored in Secrets Manager. It is not declared in a tfvars file or exposed as an output.
 - IRSA trust restricted to the shoplite/orders-api service account and a policy scoped to that environment's secret ARN.
 - Consistent project, env, and owner tags where supported.
@@ -37,7 +37,7 @@ tflint --recursive --config .tflint.hcl infra/terraform
 checkov -d infra/terraform --framework terraform
 ~~~
 
-Expected acceptance evidence:
+Checkov notes: the EKS Terraform Registry module is pinned to exact release 21.30.2; `CKV_TF_1` is suppressed for that module because Checkov's Git-commit-hash policy does not apply to a version-pinned Registry source. `CKV2_AWS_57` is suppressed for the database secret because automatic rotation requires a separate VPC-connected Lambda and application credential-refresh workflow, which are not implemented in this assessment. The secret is KMS-encrypted and its read access is restricted through IRSA. The added KMS, Flow Logs, RDS monitoring, and Performance Insights resources are practice hardening and may incur charges if deployed.\n\nExpected acceptance evidence:
 - terraform fmt -check -recursive exits 0.
 - Both environment roots report “Success! The configuration is valid.”
 - TFLint exits 0 with no errors.

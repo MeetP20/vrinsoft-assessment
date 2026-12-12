@@ -1,0 +1,89 @@
+replicaCount: 1
+
+image:
+  repository: shoplite/orders-api
+  tag: local
+  pullPolicy: IfNotPresent
+
+nameOverride: ""
+fullnameOverride: ""
+
+serviceAccount:
+  create: true
+  automount: false
+  annotations: {}
+
+service:
+  type: ClusterIP
+  port: 8080
+
+containerPort: 8080
+
+config:
+  dbHost: postgres
+  dbPort: "5432"
+  dbName: orders
+  dbUser: orders
+  flaskEnv: production
+
+database:
+  deployLocal: true
+  image: postgres:16.6
+  storage: 1Gi
+  storageClassName: ""
+
+secret:
+  name: orders-api-db
+  passwordKey: DB_PASSWORD
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 256Mi
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 6
+  targetCPUUtilizationPercentage: 70
+
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
+ingress:
+  enabled: false
+  className: nginx
+  annotations: {}
+  host: orders.local
+  tls:
+    enabled: false
+    secretName: orders-api-tls
+
+networkPolicy:
+  enabled: true
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  runAsGroup: 10001
+  fsGroup: 10001
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - ALL
+
+topologySpreadConstraints:
+  enabled: true
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

@@ -1,7 +1,23 @@
+data "aws_caller_identity" "current" {}
+
+data "aws_iam_policy_document" "ecr_kms" {
+  statement {
+    sid    = "EnableAccountAdministration"
+    effect = "Allow"
+    principals {
+      type        = "AWS"
+      identifiers = ["arn:aws:iam::${data.aws_caller_identity.current.account_id}:root"]
+    }
+    actions   = ["kms:*"]
+    resources = ["*"]
+  }
+}
+
 resource "aws_kms_key" "ecr" {
   description             = "Encryption key for ${var.name} ECR repository"
   enable_key_rotation     = true
   deletion_window_in_days = 7
+  policy                  = data.aws_iam_policy_document.ecr_kms.json
   tags                    = merge(var.tags, { Name = "${var.name}-ecr-key" })
 }
 

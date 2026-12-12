@@ -1,0 +1,38 @@
+replicaCount: 2
+
+config:
+  # Replace with the private RDS endpoint supplied by Terraform.
+  dbHost: replace-with-private-rds-endpoint
+  dbPort: "5432"
+  dbName: orders
+  dbUser: orders
+  flaskEnv: production
+
+database:
+  deployLocal: false
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 6
+  targetCPUUtilizationPercentage: 70
+
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
+resources:
+  requests:
+    cpu: 250m
+    memory: 256Mi
+  limits:
+    cpu: "1"
+    memory: 512Mi
+
+ingress:
+  enabled: true
+  className: nginx
+  host: orders.example.com
+  tls:
+    enabled: true
+    secretName: orders-api-tls

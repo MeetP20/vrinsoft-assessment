@@ -59,8 +59,18 @@ The production values intentionally contain a placeholder private RDS hostname. 
 - Persistence check after PostgreSQL restart: `GET /orders` returned the previously created order (`id: 1`, item `book`, quantity `2`), confirming the data persisted across the StatefulSet pod restart.
 - `kubeconform v0.8.0 -strict -summary` against both rendered environments: dev **8 valid, 0 invalid, 0 errors**; prod **8 valid, 0 invalid, 0 errors**.
 - Rolling-restart availability test: a temporary in-cluster curl pod sent 60 requests to the API `/health` endpoint while the Deployment was restarted. Result: **60 successful requests, 0 failed requests**. The rollout completed successfully and the replacement API pod was `1/1 Running`; the Deployment was `1/1 Available`.
+- Separate three-node Kind cluster (`shoplite-multi`) validation: one control-plane node and two workers all reached `Ready`. With two API replicas, pods were observed on both workers. Draining `shoplite-multi-worker` evicted its API pod; the replacement was scheduled on `shoplite-multi-worker2`, and the Deployment returned to **2/2 available**. The PostgreSQL pod remained running. The drained worker was subsequently uncordoned and all three nodes returned to `Ready`. Existing pods were not automatically rebalanced after uncordoning, which is expected scheduler behavior.
+- HPA load test on the three-node cluster: Metrics Server was installed and the `metrics.k8s.io` APIService reported `Available=True`; `kubectl top nodes` and `kubectl top pods` returned metrics. For this local test only, HPA was enabled with **min 2 / max 5 / CPU target 50%**. A controlled CPU workload caused utilization to reach **203%** and the Deployment scaled from **2 to 5** replicas. After stopping the workload, CPU utilization fell to **3%** and HPA automatically scaled back to **2** replicas. Final state: Deployment **2/2 available**, all API pods `Running` with zero restarts, PostgreSQL `Running`. The production values remain configured separately.
 
-No production deployment was performed. Multi-node topology spreading was not tested because the local Kind cluster has only one node.
+No production deployment was performed. The multi-node and HPA tests were local Kind tests, not production-cluster tests.
+
+## Multi-node and HPA validation
+
+The multi-node test used a separate Kind cluster so the original `my-cluster` remained untouched. The test cluster had one control-plane node and two workers. The application image was loaded into this cluster, and the Helm release used the dev values with local-only image and replica overrides. A local Kubernetes Secret supplied the PostgreSQL password; it was not committed to the repository.
+
+Metrics Server required the Kind-specific `--kubelet-insecure-tls` argument in this local test environment. This is a testing workaround only and must not be copied into a production configuration.
+
+The HPA test temporarily overrode the dev release to enable autoscaling with min 2, max 5 and a 50% CPU target. The final observed state after the load process stopped was 3% CPU / 50% target and 2 replicas. Restore the normal dev release after capturing evidence; the dev values file intentionally keeps autoscaling disabled.
 
 ## Smoke test and resilience checks
 
@@ -80,6 +90,5 @@ For rolling-restart testing, run a repeated curl loop in one terminal while exec
 - HPA requires metrics-server; kind clusters do not always include it by default.
 - Ingress requires an ingress controller. The example production values assume NGINX Ingress in namespace `ingress-nginx`; TLS Secret `orders-api-tls` must be provisioned separately.
 - The local PostgreSQL StatefulSet and manually created Secret are for local testing only.
-- Pod topology spreading is configured by hostname. A single-node kind cluster cannot demonstrate multi-node distribution.
+- Pod topology spreading is configured by hostname. In the separate three-node Kind test, the two API replicas were observed on both worker nodes before the worker-drain test. The scheduler did not rebalance existing pods after the drained worker was uncordoned.
 - Production egress is restricted to TCP/5432, but NetworkPolicy cannot express a dynamic RDS endpoint. Add destination CIDR selectors once the RDS subnet CIDRs are known, or enforce the restriction with AWS security groups (already defined in Terraform).
-- A single-node Kind cluster cannot demonstrate multi-node topology spreading. This remains an unverified behavior.

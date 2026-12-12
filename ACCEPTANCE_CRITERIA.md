@@ -9,7 +9,7 @@ This document maps the **DevOps Practical Assessment – Candidate Brief** to th
 | 1. Containerization | **Partially met** | Image is 138.24 MB and functional smoke tests passed. Trivy reports 2 CRITICAL and 85 HIGH OS-package findings; these are documented, not fixed. Original starter-image size was not measured. |
 | 2. Infrastructure as Code | **Locally validated; cloud plan not run** | Terraform formatting, validation, TFLint and Checkov results are recorded. No AWS account is available; no plan/apply or cloud deployment is claimed. |
 | 3. Kubernetes | **Locally validated** | Helm lint, kubeconform, server dry-run, local kind deployment, API/database resilience, rolling-restart, three-node scheduling/worker-drain and HPA scale-up/scale-down tests passed. Production integrations remain unverified. |
-| 4. CI/CD | **Implemented; GitHub Actions validation pending** | PR/main workflows now run Python, Terraform, Helm/Kubernetes and image checks; main publishes a SHA-tagged GHCR image. Dev/prod deployment steps are explicitly stubbed because no remote cluster is configured. Trivy is report-only by user decision despite two known Critical findings; Terraform plan is not run without AWS/LocalStack. See [Task 4 CI/CD report](docs/task-4-cicd.md). |
+| 4. CI/CD | **Implemented; local CD configured, not tested** | Hosted PR/main validation runs Python, Terraform, Helm/Kubernetes and image checks. A main-branch deployment job is configured for a self-hosted runner on the local Kind host; it builds and loads the image, deploys with Helm, runs health/readiness smoke checks and attempts rollback on failure. Runner registration/prerequisites are pending. GHCR publishing is not configured after the previous registry permission denial. |
 | 5. Observability | **Pending** | Prometheus/Grafana deployment, SLOs, alert rules, dashboard, structured logging and runbook not yet implemented/validated. |
 
 ---
@@ -137,11 +137,13 @@ The brief requires the following. These items are **pending** until the workflow
 - [x] Python Ruff lint and pytest unit tests included.
 - [x] Terraform fmt, validate, TFLint and Checkov included.
 - [x] Helm lint/template and strict kubeconform validation included for dev/prod.
-- [x] Image built with immutable commit-SHA tag; main publishes to GHCR using GITHUB_TOKEN.
-- [ ] Critical-vulnerability blocking gate — intentionally report-only for this submission; two known Critical OS-package findings remain.
+- [x] Image built and scanned with a commit-SHA tag in the hosted CI job; the local deploy job rebuilds the same commit on the self-hosted Kind runner.
+- [ ] Registry push — not currently implemented; prior GHCR push failed with a registry permission denial, so the current local deployment path loads the image directly into Kind.
+- [ ] Critical-vulnerability blocking gate — intentionally report-only; two known Critical OS-package findings remain.
 - [ ] Terraform plan artifact — not generated; AWS/LocalStack plan environment is unavailable.
-- [x] Dev deployment hand-off and production approval-gated promotion stub documented; no remote deployment is claimed.
-- [ ] Final GitHub Actions run — pending validation after latest workflow changes.
+- [x] Local Kind deployment, rollout wait, health/readiness smoke checks and Helm rollback-on-failure are configured for a self-hosted runner; runner registration and execution are pending.
+- [ ] Production deployment — approval-gated hand-off only; no production cluster is configured.
+- [ ] Final GitHub Actions run — not run after the local CD workflow changes.
 
 **Evidence:** [Task 4 CI/CD report](docs/task-4-cicd.md), [CI workflow](.github/workflows/ci.yml), [production promotion workflow](.github/workflows/promote-production.yml).
 

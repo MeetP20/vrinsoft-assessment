@@ -8,7 +8,7 @@ This document maps the **DevOps Practical Assessment – Candidate Brief** to th
 |---|---|---|
 | 1. Containerization | **Partially met** | Image is 138.24 MB and functional smoke tests passed. Trivy reports 2 CRITICAL and 85 HIGH OS-package findings; these are documented, not fixed. Original starter-image size was not measured. |
 | 2. Infrastructure as Code | **Locally validated; cloud plan not run** | Terraform formatting, validation, TFLint and Checkov results are recorded. No AWS account is available; no plan/apply or cloud deployment is claimed. |
-| 3. Kubernetes | **Locally validated; one limitation** | Helm lint, kubeconform, server dry-run, local kind deployment, API/database resilience checks and rolling-restart request loop passed. Multi-node spreading was not demonstrated. |
+| 3. Kubernetes | **Locally validated** | Helm lint, kubeconform, server dry-run, local kind deployment, API/database resilience, rolling-restart, three-node scheduling/worker-drain and HPA scale-up/scale-down tests passed. Production integrations remain unverified. |
 | 4. CI/CD | **Pending** | Pipeline not yet implemented/validated. |
 | 5. Observability | **Pending** | Prometheus/Grafana deployment, SLOs, alert rules, dashboard, structured logging and runbook not yet implemented/validated. |
 
@@ -78,13 +78,13 @@ This document maps the **DevOps Practical Assessment – Candidate Brief** to th
 | At least two prod replicas and zero-downtime rolling strategy | **Configured; rollout tested on dev** | Prod values configure two replicas; Deployment uses `maxUnavailable: 0`. Rolling-restart continuity was tested against the local dev deployment, not a live prod deployment. |
 | Liveness, readiness and startup probes | **Verified locally** | Probes use `/health` and `/ready`; database outage caused readiness to fail while liveness stayed healthy. |
 | CPU/memory requests and limits with rationale | **Implemented** | Requests/limits are defined in chart values; see chart README. |
-| CPU HPA min 2 / max 6 | **Configured** | HPA uses autoscaling/v2 and CPU target; actual autoscaling behavior was not load-tested. |
+| CPU HPA min 2 / max 6 | **Configured and locally load-tested** | HPA uses autoscaling/v2 and CPU target. On a separate three-node Kind cluster, a temporary test override (min 2 / max 5 / target 50%) scaled from 2 to 5 at 203% CPU, then automatically returned to 2 at 3% CPU after load stopped. Production values retain their configured min/max. |
 | PodDisruptionBudget | **Implemented** | PDB rendered and accepted by API server. |
 | ConfigMap; production AWS Secrets Manager integration described | **Implemented/documented** | ConfigMap holds non-secret settings; local Kubernetes Secret used for kind; production external secret integration is documented, not deployed. |
 | Hardened security context | **Implemented** | Non-root, read-only root filesystem, no privilege escalation, dropped capabilities and RuntimeDefault seccomp. |
 | Service and Ingress with TLS configured/documented | **Implemented/configured** | Service and optional Ingress rendered; production TLS secret/controller must be provisioned separately. |
 | NetworkPolicy restricts ingress/egress | **Implemented** | NetworkPolicy rendered and accepted; production RDS destination CIDR restriction still needs environment-specific narrowing or AWS security-group enforcement. |
-| Dedicated ServiceAccount; spread across nodes/zones | **Partially verified** | Dedicated ServiceAccount and hostname topology spread are configured. Multi-node spread cannot be demonstrated on the single-node kind cluster. |
+| Dedicated ServiceAccount; spread across nodes/zones | **Locally verified across workers** | Dedicated ServiceAccount and hostname topology spread are configured. In a separate three-node Kind cluster, two API replicas were observed on separate workers; draining one worker caused its API pod to be rescheduled on the remaining worker and the Deployment returned to 2/2 available. |
 
 ### Task 3 acceptance criteria
 
@@ -92,7 +92,8 @@ This document maps the **DevOps Practical Assessment – Candidate Brief** to th
 - [x] kubeconform — strict validation: **dev 8 valid / 0 invalid / 0 errors; prod 8 valid / 0 invalid / 0 errors**.
 - [x] Rolling restart causes no failed requests during a simple load loop — **60 successful health requests, 0 failures** while the dev Deployment was restarted; rollout completed successfully.
 - [x] Database outage makes the API unready and recovery works — scaling local PostgreSQL to zero caused `/ready` to return 503 and the API pod to become unready; restoring PostgreSQL returned `/ready` to 200.
-- [ ] Multi-node pod spreading — **not demonstrated** because the local kind cluster has one node. The scheduling rule is configured.
+- [x] Multi-node scheduling and worker-drain recovery — a separate three-node Kind cluster (one control plane, two workers) showed API replicas on both workers. Draining one worker rescheduled its API pod to the remaining worker; the Deployment returned to 2/2 available and PostgreSQL remained running.
+- [x] HPA load test — Metrics Server reported metrics successfully. With a local test override of min 2 / max 5 / CPU target 50%, HPA scaled from 2 to 5 when CPU reached 203%, then automatically scaled back to 2 after load stopped and CPU fell to 3%.
 
 Additional local evidence: dev API `/health` 200, `/ready` 200, `POST /orders` 201, `GET /orders` 200 and `/metrics` exposed Prometheus metrics. The order persisted after PostgreSQL StatefulSet pod restart. Dev and prod rendered manifests were accepted by Kubernetes server-side dry-run. No production deployment was performed.
 
@@ -166,7 +167,7 @@ These are final submission requirements from the brief, separate from the five t
 2. Task 1 image scan still has 2 CRITICAL and 85 HIGH OS-package findings. The report discloses this gap; remediation is not complete.
 3. Original starter image size was not measured, so no before/after image-size reduction is claimed.
 4. Task 2 Checkov skipped 18 checks and did not scan downloaded external-module internals. Review these limitations before final submission.
-5. Task 3 was validated on a single-node local kind cluster. Multi-node topology spread, live HPA scaling, production ingress/TLS and production external-secret integration were not exercised.
+5. Task 3 was validated on local Kind clusters, including a separate three-node cluster for worker scheduling, drain recovery and HPA load testing. Production ingress/TLS and production external-secret integration were not exercised.
 6. Tasks 4 and 5 remain to be implemented and verified.
 
 **Submission rule:** Update this matrix only when new implementation or test evidence exists. A configured resource, a rendered manifest or a documented command must not be marked as a successful runtime test unless it was actually run and its result recorded.
